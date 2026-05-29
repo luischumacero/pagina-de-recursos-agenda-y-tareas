@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pagina de Luis</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Centro de agenda y recursos</h1>
+        <nav> 
+            <ul>
+                <li><a href="index.html">inicio</a></li>
+                <li><a href="calendario.html">calendario</a></li>
+                <li><a href="recursos.html">Recursos</a></li>
+                <li><a href="contacto.html">Otros</a></li>  
+            </ul>
+        </nav>
+
+    </header>
+   
+
+    <main>
+        <h2> Bienvenido al Centro de Agenda y Recursos</h2>
+        <p>Este es el lugar donde puedes gestionar tu agenda y acceder a diversos recursos útiles.</p>
+        <p>En este lugar encontrarás herramientas y materiales para ayudarte en tu organización diaria.</p>
+
+        <section class="login-contenedor">
+            <div class="login-card animate-slide-up">
+                <h3>Acceso de usuario</h3>
+                <p>Inicia sesión o crea una cuenta para usar tus tareas y recursos personalizados.</p>
+
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="loginUsuario">Usuario</label>
+                        <input type="text" id="loginUsuario" placeholder="Escribe tu usuario" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Contraseña</label>
+                        <input type="password" id="loginPassword" placeholder="Escribe tu contraseña" required>
+                    </div>
+                    <div class="login-actions">
+                        <button type="submit" class="btn-primary">Entrar</button>
+                        <button type="button" class="btn-secondary" id="crearCuentaBtn">Crear cuenta</button>
+                    </div>
+                </form>
+
+                <div id="loginMessage" class="login-message"></div>
+
+                <div id="welcomeBox" class="welcome-box hidden">
+                    <p>Bienvenido, <span id="userNameDisplay"></span>! Ahora puedes usar las funciones privadas.</p>
+                    <button id="logoutBtn" class="btn-secondary">Cerrar sesión</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Todos los derechos reservados.</p>
+        
+    </footer>
+
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const loginUsuario = document.getElementById('loginUsuario');
+        const loginPassword = document.getElementById('loginPassword');
+        const loginMessage = document.getElementById('loginMessage');
+        const welcomeBox = document.getElementById('welcomeBox');
+        const userNameDisplay = document.getElementById('userNameDisplay');
+        const crearCuentaBtn = document.getElementById('crearCuentaBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        function obtenerUsuarios() {
+            return JSON.parse(localStorage.getItem('usuarios')) || {};
+        }
+
+        function guardarUsuarios(usuarios) {
+            localStorage.setItem('usuarios', JSON.stringify(usuarios));
+        }
+
+        function obtenerUsuarioActivo() {
+            return localStorage.getItem('usuarioActivo');
+        }
+
+        function establecerUsuarioActivo(usuario) {
+            localStorage.setItem('usuarioActivo', usuario);
+        }
+
+        function cerrarSesion() {
+            localStorage.removeItem('usuarioActivo');
+            window.location.reload();
+        }
+
+        function mostrarMensaje(texto, tipo = 'error') {
+            loginMessage.textContent = texto;
+            loginMessage.className = `login-message ${tipo}`;
+        }
+
+        function mostrarBienvenida(usuario) {
+            document.getElementById('loginForm').classList.add('hidden');
+            welcomeBox.classList.remove('hidden');
+            userNameDisplay.textContent = usuario;
+            mostrarMensaje('Has iniciado sesión correctamente.', 'success');
+        }
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const usuario = loginUsuario.value.trim();
+            const contraseña = loginPassword.value.trim();
+            const usuarios = obtenerUsuarios();
+
+            if (!usuario || !contraseña) {
+                mostrarMensaje('Completa todos los campos antes de entrar.');
+                return;
+            }
+
+            if (usuarios[usuario] && usuarios[usuario] === contraseña) {
+                establecerUsuarioActivo(usuario);
+                mostrarBienvenida(usuario);
+                return;
+            }
+
+            mostrarMensaje('Usuario o contraseña incorrectos.');
+        });
+
+        crearCuentaBtn.addEventListener('click', () => {
+            const usuario = loginUsuario.value.trim();
+            const contraseña = loginPassword.value.trim();
+            const usuarios = obtenerUsuarios();
+
+            if (!usuario || !contraseña) {
+                mostrarMensaje('Completa todos los campos para crear tu cuenta.');
+                return;
+            }
+
+            if (usuarios[usuario]) {
+                mostrarMensaje('El usuario ya existe. Elige otro nombre.');
+                return;
+            }
+
+            usuarios[usuario] = contraseña;
+            guardarUsuarios(usuarios);
+            establecerUsuarioActivo(usuario);
+            mostrarBienvenida(usuario);
+        });
+
+        logoutBtn.addEventListener('click', cerrarSesion);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const usuarioActivo = obtenerUsuarioActivo();
+            if (usuarioActivo) {
+                mostrarBienvenida(usuarioActivo);
+            }
+        });
+    </script>
+</html>

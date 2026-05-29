@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pagina de Luis</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Centro de agenda y recursos</h1>
+        <nav> 
+            <ul>
+                <li><a href="index.html">inicio</a></li>
+                <li><a href="calendario.html">calendario</a></li>
+                <li><a href="recursos.html">Recursos</a></li>
+                <li><a href="contacto.html">Otros</a></li>  
+            </ul>
+        </nav>
+
+    </header>
+   
+
+    <main>
+        <h2> Bienvenido al Centro de Otros</h2>
+        <p>Gestiona tus tareas, márcalas como completadas o elimínalas cuando ya no las necesites.</p>
+
+        <section class="todo-section animate-slide-up">
+            <div class="todo-card">
+                <div class="todo-top">
+                    <div>
+                        <h3>Lista de tareas</h3>
+                        <p>Agrega tareas rápidas y márcalas cuando estén completadas.</p>
+                    </div>
+                    <span class="todo-status" id="todoStatus">Cargando...</span>
+                </div>
+
+                <form id="todoForm" class="todo-form">
+                    <input type="text" id="todoInput" placeholder="Escribe una nueva tarea" autocomplete="off">
+                    <button type="submit" class="btn-primary">Agregar</button>
+                </form>
+
+                <div id="todoMessage" class="todo-message"></div>
+
+                <ul id="todoList" class="todo-list"></ul>
+
+                <div class="todo-actions">
+                    <button id="clearCompleted" class="btn-secondary">Eliminar completadas</button>
+                    <button id="clearAll" class="btn-secondary">Eliminar todo</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Todos los derechos reservados.</p>
+        
+    </footer>
+
+    <script>
+        const todoForm = document.getElementById('todoForm');
+        const todoInput = document.getElementById('todoInput');
+        const todoList = document.getElementById('todoList');
+        const todoMessage = document.getElementById('todoMessage');
+        const todoStatus = document.getElementById('todoStatus');
+        const clearCompleted = document.getElementById('clearCompleted');
+        const clearAll = document.getElementById('clearAll');
+
+        function obtenerUsuarioActivo() {
+            return localStorage.getItem('usuarioActivo');
+        }
+
+        function obtenerTareas(usuario) {
+            return JSON.parse(localStorage.getItem(`todoTasks_${usuario}`)) || [];
+        }
+
+        function guardarTareas(usuario, tareas) {
+            localStorage.setItem(`todoTasks_${usuario}`, JSON.stringify(tareas));
+        }
+
+        function mostrarMensaje(texto, tipo = 'error') {
+            todoMessage.textContent = texto;
+            todoMessage.className = `todo-message ${tipo}`;
+        }
+
+        function renderTareas(tareas) {
+            todoList.innerHTML = '';
+            if (tareas.length === 0) {
+                todoList.innerHTML = '<li class="todo-empty">No tienes tareas aún. Agrega una nueva tarea para comenzar.</li>';
+                return;
+            }
+
+            tareas.forEach((tarea) => {
+                const item = document.createElement('li');
+                item.className = `todo-item ${tarea.completed ? 'completed' : ''}`;
+                item.innerHTML = `
+                    <label class="todo-label">
+                        <input type="checkbox" ${tarea.completed ? 'checked' : ''} data-id="${tarea.id}">
+                        <span>${tarea.text}</span>
+                    </label>
+                    <button class="btn-delete" data-id="${tarea.id}">Eliminar</button>
+                `;
+
+                todoList.appendChild(item);
+            });
+        }
+
+        function actualizarEstado(usuario) {
+            const tareas = obtenerTareas(usuario);
+            todoStatus.textContent = `Tareas guardadas: ${tareas.length}`;
+            renderTareas(tareas);
+        }
+
+        function inicializarTodo() {
+            const usuario = obtenerUsuarioActivo();
+            if (!usuario) {
+                todoStatus.textContent = 'Accede desde Inicio para usar la lista de tareas.';
+                todoForm.style.display = 'none';
+                clearCompleted.style.display = 'none';
+                clearAll.style.display = 'none';
+                todoList.innerHTML = '<li class="todo-empty">Necesitas iniciar sesión para ver tus tareas.</li>';
+                return;
+            }
+
+            todoForm.style.display = 'flex';
+            clearCompleted.style.display = 'inline-flex';
+            clearAll.style.display = 'inline-flex';
+            actualizarEstado(usuario);
+            mostrarMensaje('');
+        }
+
+        todoForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const usuario = obtenerUsuarioActivo();
+            if (!usuario) {
+                mostrarMensaje('Inicia sesión primero para guardar tareas.');
+                return;
+            }
+
+            const texto = todoInput.value.trim();
+            if (!texto) {
+                mostrarMensaje('Escribe una tarea antes de agregarla.');
+                return;
+            }
+
+            const tareas = obtenerTareas(usuario);
+            tareas.unshift({
+                id: Date.now().toString(),
+                text: texto,
+                completed: false,
+            });
+
+            guardarTareas(usuario, tareas);
+            todoInput.value = '';
+            actualizarEstado(usuario);
+            mostrarMensaje('Tarea agregada.', 'success');
+        });
+
+        todoList.addEventListener('change', (e) => {
+            if (!e.target.matches('input[type="checkbox"]')) return;
+            const usuario = obtenerUsuarioActivo();
+            const tareaId = e.target.dataset.id;
+            const tareas = obtenerTareas(usuario);
+            const tarea = tareas.find((t) => t.id === tareaId);
+            if (tarea) {
+                tarea.completed = e.target.checked;
+                guardarTareas(usuario, tareas);
+                actualizarEstado(usuario);
+            }
+        });
+
+        todoList.addEventListener('click', (e) => {
+            if (!e.target.matches('.btn-delete')) return;
+            const usuario = obtenerUsuarioActivo();
+            const tareaId = e.target.dataset.id;
+            let tareas = obtenerTareas(usuario);
+            tareas = tareas.filter((t) => t.id !== tareaId);
+            guardarTareas(usuario, tareas);
+            actualizarEstado(usuario);
+            mostrarMensaje('Tarea eliminada.', 'success');
+        });
+
+        clearCompleted.addEventListener('click', () => {
+            const usuario = obtenerUsuarioActivo();
+            let tareas = obtenerTareas(usuario);
+            tareas = tareas.filter((t) => !t.completed);
+            guardarTareas(usuario, tareas);
+            actualizarEstado(usuario);
+            mostrarMensaje('Tareas completadas eliminadas.', 'success');
+        });
+
+        clearAll.addEventListener('click', () => {
+            if (!confirm('¿Eliminar todas las tareas?')) return;
+            const usuario = obtenerUsuarioActivo();
+            guardarTareas(usuario, []);
+            actualizarEstado(usuario);
+            mostrarMensaje('Todas las tareas han sido eliminadas.', 'success');
+        });
+
+        document.addEventListener('DOMContentLoaded', inicializarTodo);
+    </script>
+</html>

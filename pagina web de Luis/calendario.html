@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pagina de Luis</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Centro de agenda y recursos</h1>
+        <nav> 
+            <ul>
+                <li><a href="index.html">inicio</a></li>
+                <li><a href="calendario.html">calendario</a></li>
+                <li><a href="recursos.html">Recursos</a></li>
+                <li><a href="contacto.html">Otros</a></li>  
+            </ul>
+        </nav>
+
+    </header>
+   
+
+    <main>
+        <h3>Calendario</h3>
+        
+        <div class="calendario-contenedor">
+            <div class="calendario-header">
+                <button onclick="mesAnterior()">← Anterior</button>
+                <h3 id="tituloMes"></h3>
+                <button onclick="mesProximo()">Siguiente →</button>
+            </div>
+            <div class="calendario-grid" id="calendarioGrid"></div>
+        </div>
+    </main>
+
+    <!-- Modal para agregar información -->
+    <div id="modalInfo" class="modal-info">
+        <div class="modal-contenido-info">
+            <div class="modal-header-info">
+                <h2 id="tituloModal"></h2>
+                <button class="btn-cerrar-modal" onclick="cerrarModal()">✕</button>
+            </div>
+            <textarea id="infoTexto" placeholder="Escribe la información aquí..."></textarea>
+            <div class="modal-botones">
+                <button class="btn-guardar" onclick="guardarInfo()">Guardar</button>
+                <button class="btn-eliminar" id="btnEliminar" onclick="eliminarInfo()" style="display:none;">Eliminar</button>
+                <button class="btn-cancelar" onclick="cerrarModal()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let fecha = new Date();
+        let eventos = JSON.parse(localStorage.getItem('eventos')) || {};
+        let diaSeleccionado = null;
+
+        function obtenerClave(año, mes, dia) {
+            return `${año}-${mes}-${dia}`;
+        }
+
+        function generarCalendario() {
+            const año = fecha.getFullYear(), mes = fecha.getMonth();
+            const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            document.getElementById('tituloMes').textContent = `${meses[mes]} ${año}`;
+
+            const grid = document.getElementById('calendarioGrid');
+            grid.innerHTML = '';
+            
+            const primerDia = (new Date(año, mes, 1).getDay() + 6) % 7;
+            const diasMes = new Date(año, mes + 1, 0).getDate();
+            const diasMesAnterior = new Date(año, mes, 0).getDate();
+            
+            const diasSemana = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sab', 'Dom'];
+            diasSemana.forEach(d => {
+                const header = document.createElement('div');
+                header.className = 'día-semana';
+                header.textContent = d;
+                grid.appendChild(header);
+            });
+
+            for (let i = primerDia - 1; i >= 0; i--) {
+                const dia = document.createElement('div');
+                dia.className = 'día otro-mes';
+                dia.textContent = diasMesAnterior - i;
+                grid.appendChild(dia);
+            }
+
+            const hoy = new Date();
+            for (let i = 1; i <= diasMes; i++) {
+                const dia = document.createElement('div');
+                dia.className = 'día';
+                dia.innerHTML = i;
+                
+                const clave = obtenerClave(año, mes, i);
+                if (eventos[clave]) {
+                    const indicador = document.createElement('span');
+                    indicador.className = 'indicador-evento';
+                    indicador.textContent = '●';
+                    dia.appendChild(indicador);
+                }
+                
+                if (año === hoy.getFullYear() && mes === hoy.getMonth() && i === hoy.getDate()) {
+                    dia.classList.add('hoy');
+                }
+                
+                dia.addEventListener('click', () => abrirModal(año, mes, i));
+                grid.appendChild(dia);
+            }
+
+            const totalCeldas = grid.children.length - 7;
+            const celdasRestantes = 42 - totalCeldas;
+            for (let i = 1; i <= celdasRestantes; i++) {
+                const dia = document.createElement('div');
+                dia.className = 'día otro-mes';
+                dia.textContent = i;
+                grid.appendChild(dia);
+            }
+        }
+
+        function abrirModal(año, mes, dia) {
+            diaSeleccionado = { año, mes, dia };
+            const clave = obtenerClave(año, mes, dia);
+            const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            
+            document.getElementById('tituloModal').textContent = `${dia} de ${meses[mes]} de ${año}`;
+            document.getElementById('infoTexto').value = eventos[clave] || '';
+            
+            const btnEliminar = document.getElementById('btnEliminar');
+            btnEliminar.style.display = eventos[clave] ? 'block' : 'none';
+            
+            document.getElementById('modalInfo').classList.add('activo');
+        }
+
+        function cerrarModal() {
+            document.getElementById('modalInfo').classList.remove('activo');
+            diaSeleccionado = null;
+        }
+
+        function guardarInfo() {
+            const texto = document.getElementById('infoTexto').value;
+            if (!diaSeleccionado) return;
+            
+            const clave = obtenerClave(diaSeleccionado.año, diaSeleccionado.mes, diaSeleccionado.dia);
+            if (texto.trim()) {
+                eventos[clave] = texto;
+            } else {
+                delete eventos[clave];
+            }
+            
+            localStorage.setItem('eventos', JSON.stringify(eventos));
+            generarCalendario();
+            cerrarModal();
+        }
+
+        function eliminarInfo() {
+            if (!confirm('¿Eliminar este evento?')) return;
+            const clave = obtenerClave(diaSeleccionado.año, diaSeleccionado.mes, diaSeleccionado.dia);
+            delete eventos[clave];
+            localStorage.setItem('eventos', JSON.stringify(eventos));
+            generarCalendario();
+            cerrarModal();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => generarCalendario());
+        function mesAnterior() { fecha.setMonth(fecha.getMonth() - 1); generarCalendario(); }
+        function mesProximo() { fecha.setMonth(fecha.getMonth() + 1); generarCalendario(); }
+        
+        document.getElementById('modalInfo').addEventListener('click', (e) => {
+            if (e.target.id === 'modalInfo') cerrarModal();
+        });
+    </script>
+
+    <footer>
+        <p>&copy; 2026 Todos los derechos reservados.</p>
+        
+    </footer>
+</body>
+</html>
